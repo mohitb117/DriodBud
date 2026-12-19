@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name">Android Buddy</string>
     <string name="action_sign_in_google">Sign in with Google</string>
+    <string name="action_try_preview">Launch Preview Simulator (No Login)</string>
+    <string name="action_exit_preview_sign_in">Sign In to Sync</string>
     <string name="auth_tagline">Your animated desk companion for deep focus, healthy breaks, calendar awareness, and live webhooks.</string>
     <string name="nav_desk">Desk</string>
     <string name="nav_day">Day</string>

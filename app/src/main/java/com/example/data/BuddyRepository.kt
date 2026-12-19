@@ -27,7 +27,9 @@ import kotlinx.coroutines.tasks.await
 
 private const val SETTINGS_DOC_ID = "desk_config"
 
-class BuddyRepository(private val db: FirebaseFirestore) {
+class BuddyRepository(private val db: FirebaseFirestore) : BuddyDataSource {
+
+    override val isPreviewMode: Boolean = false
 
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
@@ -42,7 +44,7 @@ class BuddyRepository(private val db: FirebaseFirestore) {
             ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
     }
 
-    fun observeReminders(): Flow<List<BuddyReminder>> = flow {
+    override fun observeReminders(): Flow<List<BuddyReminder>> = flow {
         val uid = requireUserId()
         val path = "users/$uid/reminders"
         emitAll(
@@ -69,7 +71,7 @@ class BuddyRepository(private val db: FirebaseFirestore) {
         )
     }
 
-    fun observeWebhooks(): Flow<List<WebhookEvent>> = flow {
+    override fun observeWebhooks(): Flow<List<WebhookEvent>> = flow {
         val uid = requireUserId()
         val path = "users/$uid/webhooks"
         emitAll(
@@ -97,7 +99,7 @@ class BuddyRepository(private val db: FirebaseFirestore) {
         )
     }
 
-    fun observeSettings(): Flow<BuddySettings?> = flow {
+    override fun observeSettings(): Flow<BuddySettings?> = flow {
         val uid = requireUserId()
         val path = "users/$uid/settings/$SETTINGS_DOC_ID"
         emitAll(
@@ -128,7 +130,7 @@ class BuddyRepository(private val db: FirebaseFirestore) {
         )
     }
 
-    suspend fun ensureDefaultSettings(): Result<Unit> {
+    override suspend fun ensureDefaultSettings(): Result<Unit> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/settings/$SETTINGS_DOC_ID"
         return try {
             val uid = requireUserId()
@@ -161,7 +163,7 @@ class BuddyRepository(private val db: FirebaseFirestore) {
         }
     }
 
-    suspend fun updateActiveMode(mode: BuddyMode): Result<Unit> {
+    override suspend fun updateActiveMode(mode: BuddyMode): Result<Unit> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/settings/$SETTINGS_DOC_ID"
         return try {
             val uid = requireUserId()
@@ -201,7 +203,7 @@ class BuddyRepository(private val db: FirebaseFirestore) {
         }
     }
 
-    suspend fun saveSettings(
+    override suspend fun saveSettings(
         buddyName: String,
         activeMode: BuddyMode,
         autoDetectMedia: Boolean,
@@ -264,7 +266,7 @@ class BuddyRepository(private val db: FirebaseFirestore) {
         }
     }
 
-    suspend fun addReminder(
+    override suspend fun addReminder(
         title: String,
         category: ReminderCategory,
         scheduledTimeText: String,
@@ -301,7 +303,7 @@ class BuddyRepository(private val db: FirebaseFirestore) {
         }
     }
 
-    suspend fun toggleReminderCompleted(reminderId: String, completed: Boolean): Result<Unit> {
+    override suspend fun toggleReminderCompleted(reminderId: String, completed: Boolean): Result<Unit> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/reminders/$reminderId"
         return try {
             val uid = requireUserId()
@@ -324,7 +326,7 @@ class BuddyRepository(private val db: FirebaseFirestore) {
         }
     }
 
-    suspend fun deleteReminder(reminderId: String): Result<Unit> {
+    override suspend fun deleteReminder(reminderId: String): Result<Unit> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/reminders/$reminderId"
         return try {
             val uid = requireUserId()
@@ -342,7 +344,7 @@ class BuddyRepository(private val db: FirebaseFirestore) {
         }
     }
 
-    suspend fun addWebhookEvent(
+    override suspend fun addWebhookEvent(
         source: String,
         message: String,
         mode: BuddyMode
@@ -376,7 +378,7 @@ class BuddyRepository(private val db: FirebaseFirestore) {
         }
     }
 
-    suspend fun acknowledgeWebhook(webhookId: String): Result<Unit> {
+    override suspend fun acknowledgeWebhook(webhookId: String): Result<Unit> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/webhooks/$webhookId"
         return try {
             val uid = requireUserId()
@@ -399,7 +401,7 @@ class BuddyRepository(private val db: FirebaseFirestore) {
         }
     }
 
-    suspend fun deleteWebhook(webhookId: String): Result<Unit> {
+    override suspend fun deleteWebhook(webhookId: String): Result<Unit> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/webhooks/$webhookId"
         return try {
             val uid = requireUserId()

@@ -26,8 +26,10 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Webhook
+import androidx.compose.material.icons.rounded.PlayCircleOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +47,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -61,7 +64,8 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onEnterPreviewSimulator: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -114,10 +118,10 @@ fun AuthScreen(
                 .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Live animated preview of Android Buddy
+            // Live full-body animated preview of Android Buddy
             Box(
                 modifier = Modifier
-                    .size(216.dp)
+                    .size(246.dp)
                     .clip(RoundedCornerShape(36.dp))
                     .background(ObsidianSurface.copy(alpha = 0.72f))
                     .border(
@@ -125,7 +129,7 @@ fun AuthScreen(
                         color = currentPreviewMode.accentColor.copy(alpha = 0.35f),
                         shape = RoundedCornerShape(36.dp)
                     )
-                    .padding(12.dp)
+                    .padding(10.dp)
             ) {
                 BuddyFaceCanvas(
                     mode = currentPreviewMode,
@@ -227,8 +231,30 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            OutlinedButton(
+                onClick = onEnterPreviewSimulator,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .testTag("launch_preview_simulator_button"),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PlayCircleOutline,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.action_try_preview),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
             Text(
-                text = "Sign in to sync reminders, desk preferences, and webhook history across devices.",
+                text = "Sign in for cross-device cloud sync, or try Preview Simulator right away without logging in.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

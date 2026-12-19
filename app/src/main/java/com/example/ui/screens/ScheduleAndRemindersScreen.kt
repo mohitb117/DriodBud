@@ -117,60 +117,7 @@ fun ScheduleAndRemindersScreen(
             }
 
             item {
-                if (!hasCalendarPermission) {
-                    Surface(
-                        color = ObsidianSurface,
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, BuddyMode.MEETING.accentColor.copy(alpha = 0.35f), MaterialTheme.shapes.large)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CalendarMonth,
-                                    contentDescription = null,
-                                    tint = BuddyMode.MEETING.accentColor,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "Calendar Access",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "Grant read-only calendar access so Android Buddy can show your schedule, switch to quiet Meeting mode automatically, and recommend focus blocks.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Button(
-                                onClick = onRequestCalendarPermission,
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("day_connect_calendar_button")
-                            ) {
-                                Text(stringResource(R.string.action_connect_calendar))
-                            }
-                        }
-                    }
-                } else if (calendarEvents.isEmpty()) {
-                    Surface(
-                        color = ObsidianSurface,
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "No upcoming calendar events in the next 24 hours.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
-                } else {
+                if (calendarEvents.isNotEmpty()) {
                     val timeFmt = remember { SimpleDateFormat("h:mm a", Locale.getDefault()) }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         calendarEvents.take(6).forEach { ev ->
@@ -240,6 +187,69 @@ fun ScheduleAndRemindersScreen(
                                 }
                             }
                         }
+                        if (!hasCalendarPermission) {
+                            FilledTonalButton(
+                                onClick = onRequestCalendarPermission,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("day_connect_calendar_button")
+                            ) {
+                                Text(stringResource(R.string.action_connect_calendar))
+                            }
+                        }
+                    }
+                } else if (!hasCalendarPermission) {
+                    Surface(
+                        color = ObsidianSurface,
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, BuddyMode.MEETING.accentColor.copy(alpha = 0.35f), MaterialTheme.shapes.large)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CalendarMonth,
+                                    contentDescription = null,
+                                    tint = BuddyMode.MEETING.accentColor,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Calendar Access",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Grant read-only calendar access so Android Buddy can show your schedule, switch to quiet Meeting mode automatically, and recommend focus blocks.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
+                                onClick = onRequestCalendarPermission,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("day_connect_calendar_button")
+                            ) {
+                                Text(stringResource(R.string.action_connect_calendar))
+                            }
+                        }
+                    }
+                } else {
+                    Surface(
+                        color = ObsidianSurface,
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "No upcoming calendar events in the next 24 hours.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp)
+                        )
                     }
                 }
             }

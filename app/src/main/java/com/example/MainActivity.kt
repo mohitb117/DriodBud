@@ -59,7 +59,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.BuddyDataSource
 import com.example.data.BuddyRepository
+import com.example.data.PreviewBuddyDataSource
 import com.example.firebase.configureAppCheck
 import com.example.firebase.signOut
 import com.example.ui.screens.AuthScreen
@@ -117,30 +119,52 @@ private fun AndroidBuddyRoot(
     onKeepScreenOnChanged: (Boolean) -> Unit
 ) {
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    var isPreviewMode by rememberSaveable { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
             currentUser = auth.currentUser
+            if (auth.currentUser != null) {
+                isPreviewMode = false
+            }
         }
         Firebase.auth.addAuthStateListener(listener)
         onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
-    if (currentUser == null) {
+    if (currentUser == null && !isPreviewMode) {
         AndroidBuddyTheme {
             Surface(modifier = Modifier.fillMaxSize()) {
                 AuthScreen(
-                    onAuthSuccess = { currentUser = Firebase.auth.currentUser }
+                    onAuthSuccess = {
+                        isPreviewMode = false
+                        currentUser = Firebase.auth.currentUser
+                    },
+                    onEnterPreviewSimulator = {
+                        isPreviewMode = true
+                    }
                 )
             }
+        }
+    } else if (currentUser == null && isPreviewMode) {
+        key("preview_simulator") {
+            AuthenticatedBuddyApp(
+                sessionKey = "preview_simulator",
+                isPreviewMode = true,
+                userEmail = null,
+                onExitPreview = { isPreviewMode = false },
+                onKeepScreenOnChanged = onKeepScreenOnChanged
+            )
         }
     } else {
         val uid = currentUser!!.uid
         val email = currentUser!!.email
         key(uid) {
             AuthenticatedBuddyApp(
-                currentUserId = uid,
+                sessionKey = uid,
+                isPreviewMode = false,
                 userEmail = email,
+                onExitPreview = {},
                 onKeepScreenOnChanged = onKeepScreenOnChanged
             )
         }
@@ -149,8 +173,10 @@ private fun AndroidBuddyRoot(
 
 @Composable
 private fun AuthenticatedBuddyApp(
-    currentUserId: String,
+    sessionKey: String,
+    isPreviewMode: Boolean,
     userEmail: String?,
+    onExitPreview: () -> Unit,
     onKeepScreenOnChanged: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
@@ -158,13 +184,17 @@ private fun AuthenticatedBuddyApp(
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     val viewModel: BuddyViewModel = viewModel(
-        key = currentUserId,
+        key = sessionKey,
         factory = viewModelFactory {
             initializer {
-                val repository = BuddyRepository(context.applicationContext)
+                val dataSource: BuddyDataSource = if (isPreviewMode) {
+                    PreviewBuddyDataSource()
+                } else {
+                    BuddyRepository(context.applicationContext)
+                }
                 BuddyViewModel(
                     appContext = context.applicationContext,
-                    repository = repository
+                    repository = dataSource
                 )
             }
         }
@@ -295,6 +325,7 @@ private fun AuthenticatedBuddyApp(
                         Box(modifier = Modifier.weight(1f)) {
                             when (currentTab) {
                                 BuddyTab.DESK -> DeskBuddyScreen(
+                                    isPreviewMode = isPreviewMode,
                                     buddyName = settings.buddyName,
                                     activeMode = activeMode,
                                     manualModePinned = manualModePinned,
@@ -309,6 +340,8 @@ private fun AuthenticatedBuddyApp(
                                     onPokeBuddy = viewModel::onPokeBuddy,
                                     onSelectMode = { viewModel.selectMode(it) },
                                     onResumeAutoSense = viewModel::resumeAutoSense,
+                                    onSimulateScenario = viewModel::simulateScenario,
+                                    onExitPreviewToSignIn = onExitPreview,
                                     onRequestAiNudge = viewModel::requestSmartAiNudge,
                                     onToggleFocusTimer = viewModel::toggleFocusTimer,
                                     onStartCodingSprint = viewModel::startCodingSprint,
@@ -364,16 +397,21 @@ private fun AuthenticatedBuddyApp(
 
         if (showSettingsDialog) {
             DeskSettingsDialog(
+                isPreviewMode = isPreviewMode,
                 settings = settings,
                 userEmail = userEmail,
                 onDismiss = { showSettingsDialog = false },
                 onSave = viewModel::saveSettings,
                 onSignOut = {
                     showSettingsDialog = false
-                    signOut(
-                        credentialManager = credentialManager,
-                        scope = scope
-                    )
+                    if (isPreviewMode) {
+                        onExitPreview()
+                    } else {
+                        signOut(
+                            credentialManager = credentialManager,
+                            scope = scope
+                        )
+                    }
                 }
             )
         }

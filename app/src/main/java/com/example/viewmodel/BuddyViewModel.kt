@@ -9,7 +9,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ai.BuddyAiService
-import com.example.data.BuddyRepository
+import com.example.data.BuddyDataSource
 import com.example.model.AiNudgeState
 import com.example.model.BuddyMode
 import com.example.model.BuddyReminder
@@ -69,9 +69,11 @@ data class BuddyBubbleState(
 
 class BuddyViewModel(
     appContext: Context,
-    private val repository: BuddyRepository,
+    private val repository: BuddyDataSource,
     private val aiService: BuddyAiService = BuddyAiService()
 ) : ViewModel() {
+
+    val isPreviewMode: Boolean = repository.isPreviewMode
 
     private val context = appContext.applicationContext
     private val activityMonitor = PhoneActivityMonitor(context)
@@ -238,6 +240,101 @@ class BuddyViewModel(
 
         if (_calendarPermissionGranted.value) {
             refreshCalendar()
+        } else if (isPreviewMode) {
+            seedSimulatedCalendar()
+        }
+    }
+
+    private fun seedSimulatedCalendar() {
+        val now = System.currentTimeMillis()
+        _calendarEvents.value = listOf(
+            CalendarEventItem(
+                id = 9001L,
+                title = "Design & Architecture Sync (Simulated)",
+                startTimeMillis = now + 25 * 60_000L,
+                endTimeMillis = now + 55 * 60_000L,
+                location = "Desk Meet Room",
+                isAllDay = false,
+                isOngoing = false
+            ),
+            CalendarEventItem(
+                id = 9002L,
+                title = "Deep Work Block (Simulated)",
+                startTimeMillis = now + 90 * 60_000L,
+                endTimeMillis = now + 180 * 60_000L,
+                location = "Headphones On",
+                isAllDay = false,
+                isOngoing = false
+            )
+        )
+    }
+
+    fun simulateScenario(scenario: String) {
+        triggerGentleHaptic()
+        when (scenario) {
+            "music" -> {
+                _manualModePinned.value = true
+                _selectedMode.value = BuddyMode.MUSIC
+                _bubbleState.value = BuddyBubbleState(
+                    title = "Simulating • Music Playback",
+                    body = "Jamming out to lo-fi synthwave! Watch me bob along with my headphones.",
+                    badge = "SIMULATOR"
+                )
+            }
+            "video" -> {
+                _manualModePinned.value = true
+                _selectedMode.value = BuddyMode.VIDEO
+                _bubbleState.value = BuddyBubbleState(
+                    title = "Simulating • Video Watch Party",
+                    body = "Popcorn bucket ready! Munching along while you watch.",
+                    badge = "SIMULATOR"
+                )
+            }
+            "coding" -> {
+                startCodingSprint()
+                _bubbleState.value = BuddyBubbleState(
+                    title = "Simulating • Deep Coding Focus",
+                    body = "Typing away on my mini keyboard! 25m focus sprint active.",
+                    badge = "SIMULATOR"
+                )
+            }
+            "break" -> {
+                startBreakTimer(5)
+                _bubbleState.value = BuddyBubbleState(
+                    title = "Simulating • Break Nudge",
+                    body = "You've been coding for 45m! Stretch your arms and grab some warm tea.",
+                    badge = "SIMULATOR"
+                )
+            }
+            "meeting" -> {
+                val now = System.currentTimeMillis()
+                _calendarEvents.update { existing ->
+                    listOf(
+                        CalendarEventItem(
+                            id = 9999L,
+                            title = "Live Product Standup (Simulated)",
+                            startTimeMillis = now - 5 * 60_000L,
+                            endTimeMillis = now + 25 * 60_000L,
+                            location = "Video Call",
+                            isAllDay = false,
+                            isOngoing = true
+                        )
+                    ) + existing.filterNot { it.id == 9999L }
+                }
+                selectMode(BuddyMode.MEETING, pinManual = true)
+                _bubbleState.value = BuddyBubbleState(
+                    title = "Simulating • Ongoing Meeting",
+                    body = "Standup is live! Taking notes quietly on my clipboard.",
+                    badge = "SIMULATOR"
+                )
+            }
+            "webhook" -> {
+                sendManualWebhook(
+                    source = "GitHub CI (Simulated)",
+                    message = "Deploy #108 succeeded! Time for a high-five and a 5m break.",
+                    mode = BuddyMode.ALERT
+                )
+            }
         }
     }
 

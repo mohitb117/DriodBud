@@ -276,6 +276,7 @@ fun BuddyChatScreen(
 
 @Composable
 fun DeskSettingsDialog(
+    isPreviewMode: Boolean,
     settings: BuddySettings,
     userEmail: String?,
     onDismiss: () -> Unit,
@@ -390,7 +391,13 @@ fun DeskSettingsDialog(
 
                 HorizontalDivider()
 
-                if (!userEmail.isNullOrBlank()) {
+                if (isPreviewMode) {
+                    Text(
+                        text = "Preview Simulator Mode — changes stay local until you sign in.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                } else if (!userEmail.isNullOrBlank()) {
                     Text(
                         text = "Signed in as $userEmail",
                         style = MaterialTheme.typography.bodySmall,
@@ -401,7 +408,7 @@ fun DeskSettingsDialog(
                 OutlinedButton(
                     onClick = onSignOut,
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error
+                        contentColor = if (isPreviewMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -414,7 +421,13 @@ fun DeskSettingsDialog(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.action_sign_out))
+                    Text(
+                        text = if (isPreviewMode) {
+                            stringResource(R.string.action_exit_preview_sign_in)
+                        } else {
+                            stringResource(R.string.action_sign_out)
+                        }
+                    )
                 }
             }
         },

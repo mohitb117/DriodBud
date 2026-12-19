@@ -33,15 +33,18 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.FreeBreakfast
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.VideoCall
+import androidx.compose.material.icons.rounded.Webhook
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -88,6 +91,7 @@ import java.util.Locale
 
 @Composable
 fun DeskBuddyScreen(
+    isPreviewMode: Boolean,
     buddyName: String,
     activeMode: BuddyMode,
     manualModePinned: Boolean,
@@ -102,6 +106,8 @@ fun DeskBuddyScreen(
     onPokeBuddy: () -> Unit,
     onSelectMode: (BuddyMode) -> Unit,
     onResumeAutoSense: () -> Unit,
+    onSimulateScenario: (String) -> Unit,
+    onExitPreviewToSignIn: () -> Unit,
     onRequestAiNudge: () -> Unit,
     onToggleFocusTimer: () -> Unit,
     onStartCodingSprint: () -> Unit,
@@ -290,12 +296,12 @@ fun DeskBuddyScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(228.dp),
+                                .height(276.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             BuddyFaceCanvas(
@@ -428,6 +434,17 @@ fun DeskBuddyScreen(
                             }
                         }
                     }
+                }
+            }
+
+            // Preview Simulator Controls Deck (visible in no-login Preview Mode)
+            if (isPreviewMode) {
+                item {
+                    PreviewSimulatorCard(
+                        accent = activeMode.accentColor,
+                        onSimulate = onSimulateScenario,
+                        onSignIn = onExitPreviewToSignIn
+                    )
                 }
             }
 
@@ -694,28 +711,7 @@ private fun NextCalendarCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            if (!hasPermission) {
-                Text(
-                    text = "Connect your device calendar so Android Buddy knows when you're in a meeting and when to recommend breaks.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                FilledTonalButton(
-                    onClick = onRequestPermission,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("connect_calendar_button")
-                ) {
-                    Text(stringResource(R.string.action_connect_calendar))
-                }
-            } else if (events.isEmpty()) {
-                Text(
-                    text = "Clear skies! No calendar events in the next 24 hours — great window for deep work.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
+            if (events.isNotEmpty()) {
                 val next = events.first()
                 val fmt = SimpleDateFormat("h:mm a", Locale.getDefault())
                 Surface(
@@ -750,6 +746,158 @@ private fun NextCalendarCard(
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                if (!hasPermission) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = onRequestPermission,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("connect_calendar_button")
+                    ) {
+                        Text(stringResource(R.string.action_connect_calendar))
+                    }
+                }
+            } else if (!hasPermission) {
+                Text(
+                    text = "Connect your device calendar so Android Buddy knows when you're in a meeting and when to recommend breaks.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                FilledTonalButton(
+                    onClick = onRequestPermission,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("connect_calendar_button")
+                ) {
+                    Text(stringResource(R.string.action_connect_calendar))
+                }
+            } else {
+                Text(
+                    text = "Clear skies! No calendar events in the next 24 hours — great window for deep work.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewSimulatorCard(
+    accent: Color,
+    onSimulate: (String) -> Unit,
+    onSignIn: () -> Unit
+) {
+    val scenarios = remember {
+        listOf(
+            Triple("coding", "Type & Code", Icons.Rounded.Code),
+            Triple("music", "Music Dance", Icons.Rounded.Headphones),
+            Triple("video", "Popcorn Watch", Icons.Rounded.SmartDisplay),
+            Triple("break", "Tea & Stretch", Icons.Rounded.FreeBreakfast),
+            Triple("meeting", "Live Meeting", Icons.Rounded.VideoCall),
+            Triple("webhook", "CI Webhook", Icons.Rounded.Webhook)
+        )
+    }
+
+    Surface(
+        color = ObsidianSurface,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, accent.copy(alpha = 0.4f), MaterialTheme.shapes.large)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.Science,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "PREVIEW SIMULATOR",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = accent
+                    )
+                }
+
+                Surface(
+                    color = ObsidianSurfaceHigh,
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable { onSignIn() }
+                        .testTag("preview_sign_in_chip")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Login,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.action_exit_preview_sign_in),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = "Tap any scenario below to watch Buddy perform live full-body actions without logging in:",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(scenarios) { (id, label, icon) ->
+                    Surface(
+                        color = ObsidianSurfaceHigh,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
+                            .clickable { onSimulate(id) }
+                            .testTag("sim_trigger_$id")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = accent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
