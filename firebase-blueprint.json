@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "BuddyReminder": {
+      "title": "BuddyReminder",
+      "description": "A daily desk companion reminder for breaks, hydration, posture, focus, or life tasks.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Reminder prompt shown by Android Buddy (1-120 chars)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["BREAK", "HYDRATE", "POSTURE", "FOCUS", "LIFE", "MEETING"],
+          "description": "Reminder category controlling badge color and expression."
+        },
+        "scheduledTimeText": {
+          "type": "string",
+          "description": "Human-readable schedule label such as '14:30' or 'Every 45m' (1-40 chars)."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the reminder has been completed."
+        },
+        "intervalMinutes": {
+          "type": "integer",
+          "description": "Recurring interval in minutes (0 for one-off, up to 1440)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "scheduledTimeText",
+        "completed",
+        "intervalMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WebhookEvent": {
+      "title": "WebhookEvent",
+      "description": "An incoming cross-platform webhook message or status trigger for Android Buddy.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "source": {
+          "type": "string",
+          "description": "Originating app, script, or device (1-60 chars)."
+        },
+        "message": {
+          "type": "string",
+          "description": "Message text displayed in Android Buddy's speech bubble (1-400 chars)."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["CHILL", "CODING", "MUSIC", "VIDEO", "BREAK", "MEETING", "ALERT"],
+          "description": "Buddy mode requested by the webhook."
+        },
+        "acknowledged": {
+          "type": "boolean",
+          "description": "Whether the user dismissed or acknowledged the webhook message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "source",
+        "message",
+        "mode",
+        "acknowledged",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BuddySettings": {
+      "title": "BuddySettings",
+      "description": "User-synced desk companion configuration and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "buddyName": {
+          "type": "string",
+          "description": "Custom display name for the desk buddy (1-30 chars)."
+        },
+        "activeMode": {
+          "type": "string",
+          "enum": ["CHILL", "CODING", "MUSIC", "VIDEO", "BREAK", "MEETING", "ALERT"],
+          "description": "Synced active companion mode."
+        },
+        "autoDetectMedia": {
+          "type": "boolean",
+          "description": "Whether audio/video playback automatically switches Buddy expressions."
+        },
+        "keepScreenAwake": {
+          "type": "boolean",
+          "description": "Whether desk mode keeps the display awake."
+        },
+        "breakIntervalMinutes": {
+          "type": "integer",
+          "description": "Minutes between gentle break recommendations (10-180)."
+        },
+        "focusDurationMinutes": {
+          "type": "integer",
+          "description": "Default deep coding focus session duration in minutes (5-120)."
+        },
+        "webhookPort": {
+          "type": "integer",
+          "description": "Local LAN HTTP webhook listener port (1024-65535)."
+        },
+        "webhookSecret": {
+          "type": "string",
+          "description": "Optional shared secret header for authenticating LAN webhooks (0-64 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "buddyName",
+        "activeMode",
+        "autoDetectMedia",
+        "keepScreenAwake",
+        "breakIntervalMinutes",
+        "focusDurationMinutes",
+        "webhookPort",
+        "webhookSecret",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/BuddyReminder" },
+      "description": "Per-user daily reminders and healthy break habits."
+    },
+    "/users/{userId}/webhooks/{webhookId}": {
+      "schema": { "$ref": "#/entities/WebhookEvent" },
+      "description": "Per-user incoming cross-platform webhook messages."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BuddySettings" },
+      "description": "Per-user desk buddy configuration document (desk_config)."
+    }
+  }
+}

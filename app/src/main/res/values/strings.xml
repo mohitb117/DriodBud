@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Android Buddy</string>
+    <string name="action_sign_in_google">Sign in with Google</string>
+    <string name="auth_tagline">Your animated desk companion for deep focus, healthy breaks, calendar awareness, and live webhooks.</string>
+    <string name="nav_desk">Desk</string>
+    <string name="nav_day">Day</string>
+    <string name="nav_webhooks">Webhooks</string>
+    <string name="nav_chat">Chat</string>
+    <string name="action_ask_nudge">Smart Nudge</string>
+    <string name="action_desk_stand">Desk Stand</string>
+    <string name="action_connect_calendar">Connect Calendar</string>
+    <string name="action_add_reminder">Add Reminder</string>
+    <string name="action_send_webhook">Send Webhook</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="cd_buddy_settings">Open desk settings</string>
+    <string name="cd_desk_stand_mode">Enter fullscreen desk stand mode</string>
+    <string name="cd_exit_desk_stand">Exit fullscreen desk stand mode</string>
+    <string name="cd_refresh_calendar">Refresh device calendar events</string>
+    <string name="cd_copy_webhook_url">Copy webhook URL</string>
+    <string name="cd_copy_curl">Copy curl command</string>
+    <string name="cd_delete_item">Delete item</string>
+    <string name="cd_acknowledge_webhook">Acknowledge webhook message</string>
+    <string name="cd_send_message">Send message to Android Buddy</string>
+</resources>

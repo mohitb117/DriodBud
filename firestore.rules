@@ -1,0 +1,145 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidBuddyMode(mode) {
+      return mode is string && mode in ['CHILL', 'CODING', 'MUSIC', 'VIDEO', 'BREAK', 'MEETING', 'ALERT'];
+    }
+
+    function isValidReminderCategory(category) {
+      return category is string && category in ['BREAK', 'HYDRATE', 'POSTURE', 'FOCUS', 'LIFE', 'MEETING'];
+    }
+
+    function isValidReminder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             isValidReminderCategory(data.category) &&
+             data.scheduledTimeText is string && data.scheduledTimeText.size() >= 1 && data.scheduledTimeText.size() <= 40 &&
+             data.completed is bool &&
+             data.intervalMinutes is int && data.intervalMinutes >= 0 && data.intervalMinutes <= 1440 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWebhookEvent(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.source is string && data.source.size() >= 1 && data.source.size() <= 60 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 400 &&
+             isValidBuddyMode(data.mode) &&
+             data.acknowledged is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBuddySettings(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.buddyName is string && data.buddyName.size() >= 1 && data.buddyName.size() <= 30 &&
+             isValidBuddyMode(data.activeMode) &&
+             data.autoDetectMedia is bool &&
+             data.keepScreenAwake is bool &&
+             data.breakIntervalMinutes is int && data.breakIntervalMinutes >= 10 && data.breakIntervalMinutes <= 180 &&
+             data.focusDurationMinutes is int && data.focusDurationMinutes >= 5 && data.focusDurationMinutes <= 120 &&
+             data.webhookPort is int && data.webhookPort >= 1024 && data.webhookPort <= 65535 &&
+             data.webhookSecret is string && data.webhookSecret.size() <= 64 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/reminders/{reminderId} {
+      allow get: if isOwner(userId) && isValidId(reminderId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'title', 'category', 'scheduledTimeText', 'completed', 'intervalMinutes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'category', 'scheduledTimeText', 'completed', 'intervalMinutes', 'createdAt', 'updatedAt']) &&
+                       isValidReminder(incoming());
+
+      allow update: if isValidReminder(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'scheduledTimeText', 'intervalMinutes', 'completed', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(reminderId);
+    }
+
+    match /users/{userId}/webhooks/{webhookId} {
+      allow get: if isOwner(userId) && isValidId(webhookId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(webhookId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'source', 'message', 'mode', 'acknowledged', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'source', 'message', 'mode', 'acknowledged', 'createdAt', 'updatedAt']) &&
+                       isValidWebhookEvent(incoming());
+
+      allow update: if isValidWebhookEvent(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(webhookId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(webhookId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && isValidId(settingId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'buddyName', 'activeMode', 'autoDetectMedia', 'keepScreenAwake', 'breakIntervalMinutes', 'focusDurationMinutes', 'webhookPort', 'webhookSecret', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'buddyName', 'activeMode', 'autoDetectMedia', 'keepScreenAwake', 'breakIntervalMinutes', 'focusDurationMinutes', 'webhookPort', 'webhookSecret', 'createdAt', 'updatedAt']) &&
+                       isValidBuddySettings(incoming());
+
+      allow update: if isValidBuddySettings(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(settingId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['activeMode', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['buddyName', 'activeMode', 'autoDetectMedia', 'keepScreenAwake', 'breakIntervalMinutes', 'focusDurationMinutes', 'webhookPort', 'webhookSecret', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(settingId);
+    }
+  }
+}

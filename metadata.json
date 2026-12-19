@@ -1,0 +1,6 @@
+{
+  "name": "Android Buddy",
+  "description": "An expressive desk companion assistant with animated modes, calendar awareness, activity detection, webhook receiver, reminders, and Gemini AI guidance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
